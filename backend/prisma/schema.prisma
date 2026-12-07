@@ -1,0 +1,152 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Multi-tenancy ───────────────────────────────────────────
+model Tenant {
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+  plan        String   @default("free") // free | pro | business
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users       User[]
+  projects    Project[]
+  dataSources DataSource[]
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  role         String   @default("analyst") // admin | analyst | client
+  tenantId     String
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  projects     Project[] @relation("ProjectOwner")
+  activities   ActivityLog[]
+}
+
+// ─── Projects ────────────────────────────────────────────────
+model Project {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  status      String   @default("draft") // draft | analysis | mapping | validation | ready | running | completed | failed
+  tenantId    String
+  ownerId     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  owner       User     @relation("ProjectOwner", fields: [ownerId], references: [id])
+  dataSources DataSource[]
+  mappings    Mapping[]
+  jobs        MigrationJob[]
+  reports     Report[]
+}
+
+// ─── Data Sources / Destinations ─────────────────────────────
+model DataSource {
+  id            String   @id @default(uuid())
+  name          String
+  type          String   // csv | xlsx | json | xml | txt | postgres | mysql | rest_api ...
+  role          String   // source | destination
+  filePath      String?
+  originalName  String?
+  mimeType      String?
+  rowCount      Int?
+  columnCount   Int?
+  schemaJson    String?  // JSON of detected schema
+  profileJson   String?  // JSON of full profile
+  qualityScore  Float?
+  projectId     String?
+  tenantId      String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project       Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  sourceMappings Mapping[] @relation("SourceDS")
+  destMappings   Mapping[] @relation("DestDS")
+}
+
+// ─── Mappings ────────────────────────────────────────────────
+model Mapping {
+  id              String   @id @default(uuid())
+  name            String
+  version         Int      @default(1)
+  status          String   @default("draft") // draft | active | archived
+  sourceId        String
+  destinationId   String
+  projectId       String
+  rulesJson       String   // JSON array of mapping rules
+  transformationsJson String? // JSON of transformation rules
+  confidenceAvg   Float?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  source          DataSource @relation("SourceDS", fields: [sourceId], references: [id])
+  destination     DataSource @relation("DestDS", fields: [destinationId], references: [id])
+  project         Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  jobs            MigrationJob[]
+}
+
+// ─── Migration Jobs ──────────────────────────────────────────
+model MigrationJob {
+  id            String   @id @default(uuid())
+  status        String   @default("pending") // pending | running | completed | failed
+  progress      Int      @default(0)
+  totalRows     Int?
+  validRows     Int?
+  errorRows     Int?
+  duplicateRows Int?
+  statsJson     String?
+  errorLogJson  String?
+  resultPath    String?
+  mappingId     String
+  projectId     String
+  startedAt     DateTime?
+  completedAt   DateTime?
+  createdAt     DateTime @default(now())
+
+  mapping       Mapping  @relation(fields: [mappingId], references: [id])
+  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+// ─── Reports ─────────────────────────────────────────────────
+model Report {
+  id          String   @id @default(uuid())
+  title       String
+  type        String   // migration | quality | comparison
+  contentJson String
+  projectId   String
+  createdAt   DateTime @default(now())
+
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+// ─── Audit ───────────────────────────────────────────────────
+model ActivityLog {
+  id        String   @id @default(uuid())
+  action    String
+  entity    String?
+  entityId  String?
+  details   String?
+  userId    String?
+  tenantId  String?
+  createdAt DateTime @default(now())
+
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+}

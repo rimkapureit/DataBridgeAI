@@ -1,0 +1,20 @@
+[
+  {
+    "CustomerID": "C001",
+    "FullName": "Jean Dupont",
+    "Email": "jean.dupont@email.com",
+    "PhoneNumber": "514-555-1234",
+    "DateOfBirth": "15/03/1985",
+    "City": "Montreal",
+    "Country": "Canada"
+  },
+  {
+    "CustomerID": "C002",
+    "FullName": "Marie Tremblay",
+    "Email": "marie.t@company.ca",
+    "PhoneNumber": "438-555-9876",
+    "DateOfBirth": "22/07/1990",
+    "City": "Quebec",
+    "Country": "Canada"
+  }
+]

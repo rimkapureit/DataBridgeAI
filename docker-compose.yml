@@ -1,0 +1,51 @@
+# DataBridge AI — local / Portainer stack
+# Usage:
+#   docker compose up -d --build
+#   Open http://localhost:8080
+#
+# Portainer: Stacks → Add stack → paste this file (or upload)
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: databridge-backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      # SQLite file inside the volume
+      DATABASE_URL: "file:/app/data/databridge.db"
+      JWT_SECRET: "change-me-to-a-long-random-secret-in-production-2026"
+      JWT_EXPIRES_IN: "7d"
+      UPLOAD_DIR: "/app/uploads"
+      MAX_FILE_SIZE_MB: "50"
+      CORS_ORIGIN: "http://localhost:8080"
+    volumes:
+      - databridge_data:/app/data
+      - databridge_uploads:/app/uploads
+    ports:
+      - "3001:3001"   # optional: direct API access
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3001/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 40s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: databridge-frontend
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  databridge_data:
+  databridge_uploads:
