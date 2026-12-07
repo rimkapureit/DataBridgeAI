@@ -1,6 +1,6 @@
 import { Router, Response } from 'express';
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
+import jwt, { SignOptions } from 'jsonwebtoken';
 import { z } from 'zod';
 import { prisma } from '../utils/prisma';
 import { config } from '../config';
@@ -39,7 +39,7 @@ function signToken(user: {
       tenantId: user.tenantId,
     },
     config.jwtSecret,
-    { expiresIn: config.jwtExpiresIn }
+     { expiresIn: config.jwtExpiresIn as SignOptions["expiresIn"] }
   );
 }
 
