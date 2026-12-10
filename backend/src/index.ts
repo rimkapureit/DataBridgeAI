@@ -12,6 +12,25 @@ import mappingRoutes from './routes/mappings';
 import dashboardRoutes from './routes/dashboard';
 
 const app = express();
+const allowedOrigins = [
+  "https://data.01digital.com",
+  "https://heroic-khaki-ibex-80.hostingersite.com"
+];
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Autorise les requêtes sans Origin, par exemple certains outils backend
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error("Origin non autorisée par CORS"));
+      }
+    },
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"]
+  })
+);
 
 app.get("/", (_req, res) => {
   res.status(200).send(`
