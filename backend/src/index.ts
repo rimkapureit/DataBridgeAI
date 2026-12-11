@@ -77,12 +77,7 @@ app.get("/", (_req, res) => {
 
 // Security
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
-app.use(
-  cors({
-    origin: config.corsOrigin,
-    credentials: true,
-  })
-);
+// second cors deleted
 app.use(
   rateLimit({
     windowMs: 15 * 60 * 1000,
