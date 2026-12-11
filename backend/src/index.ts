@@ -14,7 +14,8 @@ import dashboardRoutes from './routes/dashboard';
 const app = express();
 const allowedOrigins = [
   "https://data.01digital.com",
-  "https://heroic-khaki-ibex-80.hostingersite.com"
+  "https://data.kterfous.com",
+  "http://localhsot:5173"
 ];
 
 app.use(
